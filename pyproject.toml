@@ -19,9 +19,12 @@ openvino = { version = "2025.4.1", extras = ["onnx"] }
 openvino-telemetry = "2025.2.0"
 numpy = "1.26.4"
 rapidocr = "3.5.0"
+shapely = "2.1.2"
 pyopencl = "2026.1.2"
 pyinstaller = "6.18.0"
 pillow = "10.2.0"
+transformers = "^4.51.0"
+accelerate = "^1.0.0"
 
 [build-system]
 requires = ["poetry-core"]

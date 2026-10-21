@@ -305,3 +305,11 @@ def crop_black_background(
         logger.info(f"Cropped image saved: {output_path}")
         if os.path.exists(image_path):
             os.remove(image_path)
+
+
+
+def get_running_path():        
+    if getattr(sys, 'frozen', False):
+        return os.path.dirname(sys.executable)
+
+    return os.path.dirname(os.path.abspath(__file__))
