@@ -41,6 +41,8 @@ class ActiveEventWindowOCRText:
         self.duration = float(duration) if duration != "" else ""
         self.screenshot_id = 0
         self.image_org = ""
+        self.filtered_images = []
+
 
         if warmup:
             self._warmup()
@@ -350,8 +352,19 @@ class ActiveEventWindowOCRText:
             try:
                 os.remove(filename)
             except OSError as e:
+                logger.error("Failed to remove %s : %s", filename, e)        
+
+        for filename in self.filtered_images:
+            try:
+                file_path = Path(filename)
+                ocr_file_path = file_path.with_name(f"{file_path.stem}_ocr{file_path.suffix}")
+                ocr_file_path.unlink(missing_ok=True)
+                os.remove(filename)
+            except OSError as e:
                 logger.error("Failed to remove %s : %s", filename, e)
-        
+
+        self.filtered_images = []
+
 
     def run_ocr_test(self, min_conf=0.9, save_box_info=False, save_conf_info=False):
     
@@ -434,20 +447,16 @@ class ActiveEventWindowOCRText:
 
     def create_event_ocr(self):
         screenshot_folder_user = EVENT_SCREENSHOT_FOLDER_USER_COMPANY.format(user_id=self.user_id, company_id=self.company_id)
-        filename_list = self.get_files_in_range(screenshot_folder_user, self.timestamp, self.duration)        
+        filename_list = self.get_files_in_range(screenshot_folder_user, self.timestamp, self.duration)
 
-        filtered_files = [f for f in filename_list if not f.endswith("_ocr.png")]               
         
         if not os.path.isdir(EVENT_SCREENSHOT_FOLDER):
             os.makedirs(EVENT_SCREENSHOT_FOLDER)
 
-        logger.info(f"filtered_files => {filtered_files}")
-        if len(filtered_files) > 0:
+        if len(filename_list) > 0:
             
-            screenshot_path, screenshot_ocr_path = self.move_image_file(filtered_files[-1])
-
-            for tmp_file_data in filename_list:
-                os.remove(tmp_file_data)
+            screenshot_path, screenshot_ocr_path = self.move_image_file(filename_list[-1])
+            self.filtered_images = filename_list
 
             response = None
             try:
@@ -461,7 +470,6 @@ class ActiveEventWindowOCRText:
                     'is_event_screenshot': True
                 }
                 logger.info(f"payload => {payload}")
-                logger.info(f"server url => {self.server_url}")
                 response = requests.post(self.server_url, json=payload)
                 response.raise_for_status() # Raise an exception for bad status codes
 
