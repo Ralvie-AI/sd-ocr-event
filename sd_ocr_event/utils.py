@@ -20,7 +20,7 @@ from sd_ocr_event.const import EVENT_SCREENSHOT_FOLDER_USER, EVENT_SCREENSHOT_FO
 from pathlib import Path
 from glob import glob
 import shutil
-from sd_core.const import STAGING
+from sd_core.const import FORCE_VERBOSE
 from sd_core.log import setup_logging
 
 # Constants for DWM to get the real window size (minus shadows)
@@ -199,9 +199,10 @@ def _is_screenshot_at_event_end_time(image_time_list: list, end_time: datetime) 
 def get_image(start_time: datetime, end_time: datetime, user_id: str, event_id: int):
 
     screenshot_folder_user = EVENT_SCREENSHOT_FOLDER_USER.format(user_id=user_id)
-    filename_list = glob(os.path.join(screenshot_folder_user, "*.png"))
+    finding_filename_list = glob(os.path.join(screenshot_folder_user, "*.png"))
+    filename_list = _move_image_file(finding_filename_list)
 
-    if STAGING == 1:
+    if FORCE_VERBOSE:
         path_for_debug = Path(EVENT_SCREENSHOT_FOLDER) / 'DEBUG' / f'eventID_{event_id}'
         path_for_debug.mkdir(parents=True, exist_ok=True)
 
@@ -213,7 +214,7 @@ def get_image(start_time: datetime, end_time: datetime, user_id: str, event_id: 
     logger.debug(f'total filename_list => {len(filename_list)}')
     if filename_list:
         try: 
-            filtered_files = [f for f in filename_list if not f.endswith("_active.png")]
+            filtered_files = [f for f in filename_list]
             logger.debug(f'[filename_list: {len(filtered_files)}] - {filtered_files}')
             image_time_list = sorted(
                     image_time
@@ -228,19 +229,21 @@ def get_image(start_time: datetime, end_time: datetime, user_id: str, event_id: 
                     if _is_screenshot_at_event_end_time(image_time_list, end_time):
                         # if _is_screenshot_at_event_end_time is True => we can use last image
                         logger.debug('screenshot time == event switch time')
-                        screenshot_path = _move_image_file(image_time_list[-2])
+                        screenshot_path = image_time_list[-2]
                     else:
                         # if _is_screenshot_at_event_end_time is False => we need to use second last image
                         logger.debug('screenshot time != event switch time')
-                        screenshot_path = _move_image_file(image_time_list[-1])
+                        screenshot_path = image_time_list[-1]
                 else:
-                    screenshot_path = _move_image_file(image_time_list[-1])
+                    screenshot_path = image_time_list[-1]
                 screenshot_time = get_image_name_to_utc_dt(screenshot_path)
                 logger.debug(f'[SCREENSHOT_PATH]: {screenshot_path}')
                 logger.debug(f'[SCREENSHOT_TIME]: {screenshot_time}')
 
                 for tmp_file_data in filename_list:
-                    os.remove(tmp_file_data)  
+
+                    if tmp_file_data != screenshot_path:
+                        os.remove(tmp_file_data)  
 
                 return screenshot_path, screenshot_time
             else:
@@ -266,64 +269,36 @@ def _get_readable_file_size(file_path):
             return f"{size_bytes:.2f} {unit}"
         size_bytes /= 1024
 
-def _move_image_file(tmp_file):
-        # logger.info(f"tmp_file => {tmp_file}")
-        full_screen_img = Path(tmp_file).name
-        tmp_ocr, ocr_ext = os.path.splitext(full_screen_img)
-        ocr_img = tmp_ocr + "_active.png"
-        # screenshot_path = os.path.join(EVENT_SCREENSHOT_FOLDER, full_screen_img)
-        screenshot_ocr_path = os.path.join(EVENT_SCREENSHOT_FOLDER, ocr_img)
-            
-        tmp_ocr_full_path, ocr_tmp_ext = os.path.splitext(tmp_file)
-        ocr_tmp_file = tmp_ocr_full_path + "_active.png"
+def _move_image_file(tmp_file: list) -> list:
 
-        try:
-        #shutil.copy2(tmp_file, screenshot_path)
-            shutil.copy2(ocr_tmp_file, screenshot_ocr_path)
-        except Exception as e:
-            logger.debug(f'ocr_tmp_file => {ocr_tmp_file}')
-            logger.debug(f'screenshot_ocr_path => {screenshot_ocr_path}')
-            logger.exception(e)
-    
-        #crop_black_background(screenshot_path, screenshot_path)
-    
-        # if os.path.getsize(screenshot_path) > 1024 * 1024:
-        #     file_size = _get_readable_file_size(screenshot_path)
-        #     logger.info(f"File size => {file_size}")
-        #     _aggressive_compress_png(screenshot_path, screenshot_path)
-    
-        return screenshot_ocr_path
+    filename_list = []
 
-def _aggressive_compress_png(input_path, output_path):                   
+    for tmp in tmp_file:
+        if str(tmp).endswith('_active.png'):
+            tmp_ocr, ocr_ext = os.path.splitext(tmp)
+
+            tmp_name = Path(tmp_ocr).name
+            screenshot_ocr_path = os.path.join(EVENT_SCREENSHOT_FOLDER, f'{tmp_name}{ocr_ext}')
                 
-        with Image.open(input_path) as img:
-            # 1. Convert to RGB if necessary
-            if img.mode != "RGB":
-                img = img.convert("RGB")
-                    
-            # 2. Resize the image (PNGs at 4K or 1080p are rarely under 500kb)
-            # We will scale it down to a max width of 1280px to save space
-            width, height = img.size
-            if width > 1280:
-                ratio = 1280 / width
-                new_size = (1280, int(height * ratio))
-                img = img.resize(new_size, Image.Resampling.LANCZOS)
-                print(f"Resized to {new_size[0]}x{new_size[1]}")
-    
-            # 3. Apply Quantization (The most important step for PNG size)
-            # We reduce the image to a 256-color palette         
-            img = img.convert("P", palette=Image.ADAPTIVE, colors=256)
-    
-            os.remove(input_path)
-                
-            # 4. Save with optimization
-            img.save(output_path, "PNG", optimize=True)
+            try:
+                shutil.move(tmp, screenshot_ocr_path)
+            except Exception as e:
+                logger.debug(f'tmp_ocr_file => {tmp}')
+                logger.debug(f'screenshot_ocr_path => {screenshot_ocr_path}')
+                logger.exception(e)
+            else:
+                filename_list.append(screenshot_ocr_path)
+
+        else:
+            os.remove(tmp)
+
+    return filename_list
 
       
 # if __name__ == "__main__":
 
 #     time_format = "%Y-%m-%d %H:%M:%S.%f%z"
-#     start_time = datetime.strptime("2026-09-15 08:01:32.809996+00:00", time_format)
-#     end_time = datetime.strptime("2026-09-15 08:03:32.900000+00:00", time_format)
+#     start_time = datetime.strptime("2026-11-06 04:05:27.809996+00:00", time_format)
+#     end_time = datetime.strptime("2026-11-06 04:07:59.900000+00:00", time_format)
 
-#     get_image(start_time=start_time, end_time=end_time, user_id='eventID_1394', event_id=1394)
+#     get_image(start_time=start_time, end_time=end_time, user_id='', event_id=1394)
