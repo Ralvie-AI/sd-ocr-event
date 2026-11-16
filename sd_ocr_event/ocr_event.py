@@ -17,6 +17,8 @@ from pathlib import Path
 from sd_ocr_event.const import EVENT_SCREENSHOT_FOLDER_USER, EVENT_SCREENSHOT_FOLDER
 from sd_ocr_event.utils import crop_black_background, get_image_name_to_utc_dt, get_image
 from datetime import datetime
+from sd_core.const import BASE_URL
+
 logger = logging.getLogger(__name__)
 
 
@@ -24,7 +26,7 @@ class ActiveWindowOCRText:
     def __init__(self, server_url: str, event_id: list[int], image_path: list[str], warmup=False) -> None:
         super().__init__()
         self._reader_cache = None
-        self.server_url = server_url if server_url else "http://localhost:7600/ocr_event/"
+        self.server_url = server_url if server_url else f"{BASE_URL}ocr_event/"
         self.event_id = event_id
         self.image_path = image_path
 
