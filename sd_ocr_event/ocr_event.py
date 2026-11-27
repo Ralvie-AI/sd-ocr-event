@@ -32,7 +32,7 @@ class ActiveEventWindowOCRText:
                  warmup=False) -> None:
         super().__init__()
         self._reader_cache = None
-        self.server_url = "http://localhost:7600/screenshot/event/screenshots"        
+        self.server_url = server_url
         self.user_id = user_id
         self.company_id = company_id
         self.image_path = image_path
@@ -293,7 +293,7 @@ class ActiveEventWindowOCRText:
                 'screenshot_id': self.screenshot_id,
                 'ocr_text': json.dumps(json_output)
             }
-            server_url = "http://localhost:7600/screenshot/update_ocr_text"
+            server_url = f"{self.server_url}update_ocr_text"
             response = requests.post(server_url, json=payload)
             response.raise_for_status()
         except requests.exceptions.RequestException as req_e:
@@ -469,8 +469,8 @@ class ActiveEventWindowOCRText:
                     'is_ocr_text_enabled': True,
                     'is_event_screenshot': True
                 }
-                logger.info(f"payload => {payload}")
-                response = requests.post(self.server_url, json=payload)
+                screenshot_url = f"{self.server_url}event/screenshots"
+                response = requests.post(screenshot_url, json=payload)
                 response.raise_for_status() # Raise an exception for bad status codes
 
             except requests.exceptions.RequestException as req_e:
