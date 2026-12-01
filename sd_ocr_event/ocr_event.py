@@ -306,9 +306,24 @@ class ActiveEventWindowOCRText:
         # Main OCR execution function
         t_init = time.perf_counter()
 
-        img = cv2.imread(self.image_path, cv2.IMREAD_COLOR)
-        if img is None:
-            raise ValueError("Failed to load image")
+        try:
+            image_path = Path(self.image_path)
+
+            if not image_path.is_file():
+                raise FileNotFoundError(
+                    f"Screenshot does not exist: {image_path}"
+                )
+
+            img = cv2.imread(str(image_path), cv2.IMREAD_COLOR)
+
+            if img is None:
+                raise ValueError(
+                    f"OpenCV failed to load screenshot: {image_path}"
+                )
+
+        except (OSError, ValueError):
+            logger.exception("[OCRText] Failed to load screenshot")
+            raise
 
         reader = self.get_cached_reader() # get RapidOCR reader
         output = None
@@ -473,40 +488,63 @@ class ActiveEventWindowOCRText:
                 response = requests.post(screenshot_url, json=payload)
                 response.raise_for_status() # Raise an exception for bad status codes
 
-            except requests.exceptions.RequestException as req_e:
-                logger.error(f"Error during API request: {req_e}")
-            except Exception as e:
-                logger.error(f"Error in scheduled job: {e}")
+                result = response.json()
+                screenshot_id = result.get("screenshot_id")
 
-            self.image_path = screenshot_ocr_path
-            self.image_org = screenshot_path
-            self.screenshot_id = response.json()['screenshot_id']
-            self.run_ocr()
+                if not screenshot_id:
+                    raise ValueError(
+                        f"Missing screenshot_id in API response: {result}"
+                    )
+
+                self.image_path = screenshot_ocr_path
+                self.image_org = screenshot_path
+                self.screenshot_id = screenshot_id
+
+                self.run_ocr()
+
+            except requests.exceptions.RequestException:
+                logger.exception("[OCRText] Failed to register event screenshot")
+            except (ValueError, KeyError, OSError):
+                logger.exception("[OCRText] Failed to process event screenshot")
+            
         else:
             logger.info("There is no file found.")
 
     def move_image_file(self, tmp_file):
+        tmp_file = Path(tmp_file)
 
-        full_screen_img = Path(tmp_file).name
-        tmp_ocr, ocr_ext = os.path.splitext(full_screen_img)
-        ocr_img = tmp_ocr + "_ocr.png"
-        screenshot_path = os.path.join(EVENT_SCREENSHOT_FOLDER, full_screen_img)
-        screenshot_ocr_path = os.path.join(EVENT_SCREENSHOT_FOLDER, ocr_img)
-        
-        tmp_ocr_full_path, ocr_tmp_ext = os.path.splitext(tmp_file)
-        ocr_tmp_file = tmp_ocr_full_path + "_ocr.png"
+        ocr_tmp_file = tmp_file.with_name(
+            f"{tmp_file.stem}_ocr.png"
+        )
+
+        if not tmp_file.is_file():
+            raise FileNotFoundError(
+                f"Original screenshot not found: {tmp_file}"
+            )
+
+        if not ocr_tmp_file.is_file():
+            raise FileNotFoundError(
+                f"OCR screenshot not found: {ocr_tmp_file}"
+            )
+
+        screenshot_path = Path(EVENT_SCREENSHOT_FOLDER) / tmp_file.name
+        screenshot_ocr_path = (
+            Path(EVENT_SCREENSHOT_FOLDER) / ocr_tmp_file.name
+        )
+
+        screenshot_path.parent.mkdir(parents=True, exist_ok=True)
 
         shutil.copy2(tmp_file, screenshot_path)
         shutil.copy2(ocr_tmp_file, screenshot_ocr_path)
 
         # crop_black_background(screenshot_path, screenshot_path)
-
+        
         # if os.path.getsize(screenshot_path) > 1024 * 1024:
         #     file_size = self.get_readable_file_size(screenshot_path)
         #     logger.info(f"File size => {file_size}")
         #     self.aggressive_compress_png(screenshot_path, screenshot_path)
 
-        return screenshot_path, screenshot_ocr_path
+        return str(screenshot_path), str(screenshot_ocr_path)    
 
     def aggressive_compress_png(self, input_path, output_path):                   
                 
