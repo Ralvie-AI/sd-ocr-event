@@ -228,7 +228,6 @@ class ActiveEventWindowOCRText:
         if self.use_directml():
             import onnxruntime as ort
             providers = ort.get_available_providers()
-            print(f"[OCRText] Available providers: {providers}")
             if "DmlExecutionProvider" in providers:
                 try:
                     self._reader_cache = RapidOCR(params={"EngineConfig.onnxruntime.use_dml": True,"Global.use_cls": False,
@@ -560,7 +559,6 @@ class ActiveEventWindowOCRText:
                     ratio = 1280 / width
                     new_size = (1280, int(height * ratio))
                     img = img.resize(new_size, Image.Resampling.LANCZOS)
-                    print(f"Resized to {new_size[0]}x{new_size[1]}")
     
                 # 3. Apply Quantization (The most important step for PNG size)
                 # We reduce the image to a 256-color palette         
