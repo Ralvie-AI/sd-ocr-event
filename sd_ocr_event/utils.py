@@ -274,7 +274,11 @@ def _move_image_file(tmp_file: list) -> list:
     filename_list = []
 
     for tmp in tmp_file:
-        if str(tmp).endswith('_active.png'):
+
+        if not Path(tmp).exists():
+            continue
+
+        if tmp.endswith('_active.png'):
             tmp_ocr, ocr_ext = os.path.splitext(tmp)
 
             tmp_name = Path(tmp_ocr).name
@@ -288,10 +292,8 @@ def _move_image_file(tmp_file: list) -> list:
                 logger.exception(e)
             else:
                 filename_list.append(screenshot_ocr_path)
-
         else:
             os.remove(tmp)
-
     return filename_list
 
       
