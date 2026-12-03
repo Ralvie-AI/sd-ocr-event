@@ -1,19 +1,15 @@
-import sys 
 import re
 import os
 import subprocess
 import logging
 import argparse
-from functools import wraps
 from typing import Callable, Optional
 from datetime import datetime, timezone, timedelta, time
 from time import sleep as time_sleep
-from logging.handlers import RotatingFileHandler
-import platformdirs
 
-from typing import Tuple, Optional
+from typing import Optional
 
-from PIL import Image, ImageDraw
+from PIL import Image
 import cv2
 import numpy as np
 from sd_ocr_event.const import EVENT_SCREENSHOT_FOLDER_USER, EVENT_SCREENSHOT_FOLDER
@@ -21,14 +17,10 @@ from pathlib import Path
 from glob import glob
 import shutil
 from sd_core.const import FORCE_VERBOSE
-from sd_core.log import setup_logging
 
 # Constants for DWM to get the real window size (minus shadows)
-DWMWA_EXTENDED_FRAME_BOUNDS = 9
 BLACK_RATIO_THRESHOLD = 0.05  # 5%
 BLACK_PIXEL_THRESHOLD = 10
-BOX_THICKNESS = 4
-BOX_COLOR = (255, 0, 0)  # Red in RGB
 
 GetDirFunc = Callable[[Optional[str]], str]
 

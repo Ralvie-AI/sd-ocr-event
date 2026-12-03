@@ -4,19 +4,10 @@ import cv2
 import json
 import platform
 import importlib.util
-import gc
-import os
 import time
 import logging
 import requests
-import shutil
 
-from PIL import Image
-from pathlib import Path
-
-from sd_ocr_event.const import EVENT_SCREENSHOT_FOLDER_USER, EVENT_SCREENSHOT_FOLDER
-from sd_ocr_event.utils import crop_black_background, get_image_name_to_utc_dt, get_image
-from datetime import datetime
 from sd_core.server_discovery import get_active_server_url
 
 
