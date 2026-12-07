@@ -199,9 +199,8 @@ def get_image(start_time: datetime, end_time: datetime, user_id: str, event_id: 
         path_for_debug.mkdir(parents=True, exist_ok=True)
 
         for file in filename_list:
-            if file.endswith('_active.png'):
-                file_name = Path(file).name
-                shutil.copy(file, os.path.join(path_for_debug, f'{file_name}'))
+            file_name = Path(file).name
+            shutil.copy(file, os.path.join(path_for_debug, f'{file_name}'))
 
     logger.debug(f'total filename_list => {len(filename_list)}')
     if filename_list:
@@ -269,23 +268,21 @@ def _move_image_file(tmp_file: list) -> list:
 
         if not Path(tmp).exists():
             continue
+        
+        tmp_ocr, ocr_ext = os.path.splitext(tmp)
 
-        if tmp.endswith('_active.png'):
-            tmp_ocr, ocr_ext = os.path.splitext(tmp)
-
-            tmp_name = Path(tmp_ocr).name
-            screenshot_ocr_path = os.path.join(EVENT_SCREENSHOT_FOLDER, f'{tmp_name}{ocr_ext}')
+        tmp_name = Path(tmp_ocr).name
+        screenshot_ocr_path = os.path.join(EVENT_SCREENSHOT_FOLDER, f'{tmp_name}{ocr_ext}')
                 
-            try:
-                shutil.move(tmp, screenshot_ocr_path)
-            except Exception as e:
-                logger.debug(f'tmp_ocr_file => {tmp}')
-                logger.debug(f'screenshot_ocr_path => {screenshot_ocr_path}')
-                logger.exception(e)
-            else:
-                filename_list.append(screenshot_ocr_path)
+        try:
+            shutil.move(tmp, screenshot_ocr_path)
+        except Exception as e:
+            logger.debug(f'tmp_ocr_file => {tmp}')
+            logger.debug(f'screenshot_ocr_path => {screenshot_ocr_path}')
+            logger.exception(e)
         else:
-            os.remove(tmp)
+            filename_list.append(screenshot_ocr_path)
+        
     return filename_list
 
       
