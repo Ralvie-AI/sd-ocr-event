@@ -361,7 +361,8 @@ class ActiveEventWindowOCRText:
 
             self._send_ocr_result(json_output)
 
-        filenames = [self.image_org, self.image_path]
+        # filenames = [self.image_org, self.image_path]
+        filenames = [self.image_org]
         for filename in filenames:                
             try:
                 os.remove(filename)
