@@ -74,16 +74,8 @@ exe = EXE(
     name="sd-ocr-event",
     debug=False,
     strip=False,
-    upx=False,
-    console=True,
+      console=True,
     contents_directory=".",
-    upx_exclude=[
-        '_uuid.pyd',
-        'vcruntime140.dll',
-        'ucrtbase.dll',
-        'python3.dll',
-        'python311.dll',
-    ],
 )
 
 # ---------------------------------------------------------
@@ -96,6 +88,5 @@ coll = COLLECT(
     a.zipfiles,
     a.datas,
     strip=False,
-    upx=False,
     name="sd-ocr-event",
 )
